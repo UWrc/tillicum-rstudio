@@ -1,0 +1,22 @@
+---
+batch_connect:
+  template: "basic"
+  conn_params:
+    - csrftoken
+
+script:
+  queue_name: "<%= hqueue %>"
+  accounting_id: "<%= haccount %>"
+  native:
+    - "--ntasks"
+    - "<%= htasks.blank? ? 1 : htasks.to_i %>"
+    - "--cpus-per-task"
+    - "<%= hcpus.blank? ? 1 : hcpus.to_i %>"
+    - "--mem"
+    - "<%= hmem.blank? ? 1 : hmem.to_i %>GB"
+    - "--time"
+    - "<%= num_hours %>:<%= num_mins %>:00"
+    <%- if hgpus.to_i > 0 -%>
+    - "--gpus"
+    - "<%= hgputype.blank? ? hgpus : hgputype + ":" + hgpus %>"
+    <%- end -%>
