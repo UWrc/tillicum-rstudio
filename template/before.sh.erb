@@ -16,6 +16,8 @@ export OOD_R_LIBS_USER="${HOME}/R/ood-rstudio/"
 export OOD_R_LIBS_USER="<%= context.r_libs_user %>"
 <%- end -%>
 
+mkdir -p "${OOD_R_LIBS_USER}"
+
 export RSTUDIO_APPTAINER_IMAGE="<%= context.sif.blank? ? context.custom_sif : context.sif %>" #path to sif
 
 # Define a password and export it for RStudio authentication

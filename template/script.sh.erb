@@ -10,7 +10,7 @@ cat > "${RSESSION_WRAPPER_FILE}" << EOF
 #!/usr/bin/env bash
 export RSESSION_LOG_FILE="${PWD}/rsession.log"
 exec &>>"\${RSESSION_LOG_FILE}"
-export OMP_NUM_THREADS="${SLURM_JOB_CPUS_PER_NODE}"
+export OMP_NUM_THREADS="${SLURM_CPUS_PER_TASK:-1}"
 export R_LIBS_USER="$(realpath ${OOD_R_LIBS_USER})"
 echo "Starting rsession..."
 exec /usr/lib/rstudio-server/bin/rsession "\${@}"
@@ -35,14 +35,22 @@ TMP_LIB_RSERVER="${TMPDIR}/${LIB_RSERVER}"
 mkdir -p ${TMP_LIB_RSERVER}
 
 ## fix rstudio active session error on start
-find ~/.rstudio/sessions/active/*/session-persistent-state -type f | xargs sed -i '' -e 's/abend="1"/abend="0"/'
+find ~/.rstudio/sessions/active/*/session-persistent-state \
+     ~/.local/share/rstudio/sessions/active/*/session-persistent-state \
+     -type f 2>/dev/null | xargs -r sed -i -e 's/abend="1"/abend="0"/'
 
 export APPTAINERENV_RSTUDIO_SESSION_TIMEOUT=0
+
+# Expose allocated GPUs (full H200 or MIG slice) inside the container
+APPTAINER_GPU_FLAGS=""
+if [[ -n "${CUDA_VISIBLE_DEVICES}" ]]; then
+  APPTAINER_GPU_FLAGS="--nv"
+fi
 
 # Launch RStudio Server:
 echo "Starting rserver..."
 
-apptainer exec --home="${HOME}" \
+apptainer exec ${APPTAINER_GPU_FLAGS} --home="${HOME}" \
  --bind="${TMPDIR}:/tmp,${TMPDIR}:/run,${TMP_LIB_RSERVER}:${LIB_RSERVER},${TMP_DB}:${DB_PATH}" \
  "${RSTUDIO_APPTAINER_IMAGE}" /usr/lib/rstudio-server/bin/rserver \
  --www-port="${port}" \

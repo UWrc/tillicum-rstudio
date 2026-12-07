@@ -1,3 +1,17 @@
+<%-
+  gpus = num_gpus.to_i
+  cpus = num_cpus.blank? ? 1 : [num_cpus.to_i, 1].max
+  mig  = auto_queues.to_s == "gpu-h200-mig"
+
+  # Memory is allocated per CPU (30 GB each) by default. The MIG partition caps
+  # memory at 34 GB per GPU, which two default CPUs would exceed, so ask for
+  # 32 GB per MIG slice unless the user set a value.
+  mem = if !memory_gb.blank?
+          "#{memory_gb.to_i}G"
+        elsif mig
+          "#{[gpus, 1].max * 32}G"
+        end
+-%>
 ---
 batch_connect:
   template: "basic"
@@ -5,18 +19,25 @@ batch_connect:
     - csrftoken
 
 script:
-  queue_name: "<%= hqueue %>"
-  accounting_id: "<%= haccount %>"
   native:
-    - "--ntasks"
-    - "<%= htasks.blank? ? 1 : htasks.to_i %>"
     - "--cpus-per-task"
-    - "<%= hcpus.blank? ? 1 : hcpus.to_i %>"
+    - "<%= cpus %>"
+    <%- if mem -%>
     - "--mem"
-    - "<%= hmem.blank? ? 1 : hmem.to_i %>GB"
-    - "--time"
-    - "<%= num_hours %>:<%= num_mins %>:00"
-    <%- if hgpus.to_i > 0 -%>
-    - "--gpus"
-    - "<%= hgputype.blank? ? hgpus : hgputype + ":" + hgpus %>"
+    - "<%= mem %>"
     <%- end -%>
+    <%- if gpus > 0 -%>
+    - "--gpus"
+    - "<%= gpus %>"
+    <%- end -%>
+    - "--time"
+    - "<%= num_hours.to_i %>:<%= '%02d' % num_mins.to_i %>:00"
+    <%-
+    unless extra_slurm_args.blank? or enable_slurm_args == "0"
+      extra_slurm_args.split.each do |arg|
+    -%>
+    - "<%= arg %>"
+    <%-
+      end
+    end
+    -%>

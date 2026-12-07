@@ -1,0 +1,104 @@
+---
+cluster: "tillicum"
+
+attributes:
+  auto_accounts:
+    label: Account
+    help: The Slurm account (group) this session is billed to.
+  auto_queues:
+    label: Partition
+  auto_qos:
+    label: QoS
+  num_gpus:
+    widget: "number_field"
+    label: "Number of GPUs"
+    required: true
+    min: 0
+    max: 8
+    step: 1
+    value: 0
+    help: |
+      GPUs are billed for the session's whole run, even while idle. Most R work needs none: leave at 0
+      unless your code uses the GPU. On **gpu-h200-mig** this must be at least 1.
+  num_cpus:
+    widget: "number_field"
+    label: "CPUs"
+    required: true
+    min: 1
+    max: 64
+    step: 1
+    value: 1
+    help: |
+      Each CPU comes with 30 GB of memory by default. With GPUs, at most 8 CPUs per GPU on
+      **gpu-h200** and 2 per GPU on **gpu-h200-mig**.
+  memory_gb:
+    widget: "number_field"
+    label: "Memory (GB)"
+    min: 1
+    step: 1
+    help: |
+      Filled in automatically: 30 GB per CPU on **gpu-h200**, or 32 GB per GPU on
+      **gpu-h200-mig**. Type a value to override it; clear the field to go back to automatic.
+      At most 240 GB per GPU (gpu-h200) or 34 GB per GPU (gpu-h200-mig).
+  num_hours:
+    widget: "number_field"
+    label: "Number of hours"
+    value: 1
+    min: 0
+    display: true
+  num_mins:
+    widget: "number_field"
+    label: "Number of minutes"
+    value: 0
+    min: 0
+    max: 59
+    display: true
+  sif:
+    label: RStudio Server Container
+    widget: select
+    help: Select 'Custom' if you have built your own RStudio Server Apptainer image.
+    options:
+    - [
+        "rocker/rstudio (R 4.5)",
+        "/gpfs/containers/rstudio/rocker-rstudio_4.5.sif",
+        data-hide-custom-sif: true
+      ]
+    - [ "Custom", "" ]
+    value: "/gpfs/containers/rstudio/rocker-rstudio_4.5.sif"
+  custom_sif:
+    label: Full path to your customized RStudio Server Apptainer image.
+    help: "e.g. /gpfs/projects/labname/containers/my_rstudio_server.sif"
+  r_libs_user:
+    label: "User R library path (R_LIBS_USER)"
+    data-filepicker: true
+    data-target-file-type: dirs
+    readonly: false
+    help: |
+      Leave blank for `${HOME}/R/ood-rstudio/`. Home has a small quota, so for large package
+      libraries pick a folder under `/gpfs/projects/<group>/`. More information:
+      https://rstudio.github.io/r-manuals/r-admin/Add-on-packages.html#managing-libraries
+  enable_slurm_args:
+    label: Modify Slurm command-line options?
+    widget: "check_box"
+    html_options:
+      data:
+        hide-extra-slurm-args-when-unchecked: true
+  extra_slurm_args:
+    label: Slurm command-line options
+    widget: "text_field"
+    help: Additional arguments for Slurm command, e.g. "sbatch --custom-options"
+
+form:
+  - auto_accounts
+  - auto_queues
+  - auto_qos
+  - num_gpus
+  - num_cpus
+  - memory_gb
+  - num_hours
+  - num_mins
+  - sif
+  - custom_sif
+  - r_libs_user
+  - enable_slurm_args
+  - extra_slurm_args
