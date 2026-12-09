@@ -4,5 +4,5 @@ category: Interactive Apps
 subcategory: IDEs
 role: batch_connect
 description: |
-  This app will launch an RStudio Server session on a Tillicum compute node,
-  optionally with a full H200 GPU or a MIG slice.
+  Start an RStudio Server session on a Tillicum compute node.
+  You can also request a full H200 GPU or a MIG slice.

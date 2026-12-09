@@ -1,7 +1,7 @@
 // Dynamic cost-estimate notice for the RStudio form.
 //
-// Shows a notice box under "Number of minutes":
-//   "This job is estimated to cost up to $X.XX if run to completion."
+// Shows a notice box under "Minutes":
+//   "Maximum estimated cost: $X.XX. ..."
 //
 // cost = hours x (GPUs x GPU rate(partition) + CPUs x CPU rate) x QoS multiplier
 //   gpu-h200      -> $1.23 / GPU-hour
@@ -36,46 +36,53 @@
   // Descriptions are HTML. 'warn' shows the box in yellow instead of blue.
   var PARTITION_INFO = {
     'gpu-h200': {
-      text: '<strong>gpu-h200</strong>: full NVIDIA H200 GPUs (141 GB VRAM each). ' +
-            'Use 0 GPUs for a CPU-only RStudio session. With GPUs, up to 8 CPUs and ' +
-            '240 GB of memory per GPU.'
+      text: '<strong>gpu-h200</strong>: Full NVIDIA H200 GPUs (141 GB VRAM each). ' +
+            'For a session with no GPU, set GPUs to 0. ' +
+            'Each GPU lets you request a maximum of 8 CPUs and 240 GB of memory.'
     },
     'gpu-h200-mig': {
-      text: '<strong>gpu-h200-mig</strong>: one MIG slice of an H200 (~18 GB VRAM, 1/7 of a card) ' +
-            'per GPU requested, at 1/7 the price of a full GPU. Needs at least 1 GPU. ' +
-            'Up to 2 CPUs and 34 GB of memory per GPU. Slices cannot talk to each other (no multi-GPU).'
+      text: '<strong>gpu-h200-mig</strong>: Each GPU is one MIG slice of an H200 ' +
+            '(approximately 18 GB VRAM, 1/7 of a card). A slice costs 1/7 of a full GPU. ' +
+            'Request 1 GPU or more. Each GPU lets you request a maximum of 2 CPUs and 34 GB of memory. ' +
+            'Slices cannot communicate with each other. Do not use this partition for multi-GPU work.'
     }
   };
   var QOS_INFO = {
     'interactive': {
-      text: '<strong>interactive</strong>: up to 8 hours. Per job: up to 2 GPUs and 16 CPUs on one node. ' +
-            '2 jobs at a time. The best fit for most RStudio sessions.'
+      text: '<strong>interactive</strong>: Recommended for most RStudio sessions. ' +
+            'Maximum time: 8 hours. Maximum for each job: 2 GPUs and 16 CPUs on one node. ' +
+            'You can run 2 jobs at the same time.'
     },
     'debug': {
-      text: '<strong>debug</strong>: up to 1 hour. Per job: 1 GPU, 8 CPUs and 200 GB of memory. ' +
-            '1 job at a time, with higher priority. For quick checks and short tests.'
+      text: '<strong>debug</strong>: For quick checks and short tests. Jobs start sooner (higher priority). ' +
+            'Maximum time: 1 hour. Maximum for each job: 1 GPU, 8 CPUs and 200 GB of memory. ' +
+            'You can run 1 job at a time.'
     },
     'normal': {
-      text: '<strong>normal</strong>: up to 24 hours. Per job: up to 16 GPUs and 128 CPUs. ' +
-            'Per user: up to 48 GPUs and 384 CPUs across all jobs.'
+      text: '<strong>normal</strong>: Maximum time: 24 hours. ' +
+            'Maximum for each job: 16 GPUs and 128 CPUs. ' +
+            'Maximum for all your jobs together: 48 GPUs and 384 CPUs.'
     },
     'long': {
-      text: '<strong>long</strong>: up to 7 days. Per job: up to 16 GPUs and 128 CPUs. ' +
-            'Remember to end the session when you are done; an idle session is still billed.'
+      text: '<strong>long</strong>: Maximum time: 7 days. ' +
+            'Maximum for each job: 16 GPUs and 128 CPUs. ' +
+            'You pay for the session also when you do not use it. End the session when your work is complete.'
     },
     'wide': {
-      text: '<strong>wide</strong>: up to 24 hours. Per job: up to 96 GPUs and 768 CPUs.'
+      text: '<strong>wide</strong>: Maximum time: 24 hours. ' +
+            'Maximum for each job: 96 GPUs and 768 CPUs.'
     },
     'urgent': {
       warn: true,
-      text: '<strong>urgent</strong>: highest priority, up to 3 days, billed at <strong>2x</strong> ' +
-            'the normal rate. Needs at least 1 GPU. Use only for time-critical work.'
+      text: '<strong>urgent</strong>: <strong>CAUTION: You pay 2 times the normal rate.</strong> ' +
+            'Use this QoS only for time-critical work. Jobs have the highest priority. ' +
+            'Maximum time: 3 days. Request 1 GPU or more.'
     },
     'inference': {
-      text: '<strong>inference</strong>: per job, up to 8 GPUs and 64 CPUs.'
+      text: '<strong>inference</strong>: Maximum for each job: 8 GPUs and 64 CPUs.'
     },
     'admin': {
-      text: '<strong>admin</strong>: reserved for cluster administrators.'
+      text: '<strong>admin</strong>: Only for cluster administrators.'
     }
   };
   var INFO_BOXES = [
@@ -188,8 +195,10 @@
     var mult = (qos && QOS_MULTIPLIER[qos.value]) || 1;
 
     var cost = hours * (gpus * gpuRate + cpus * CPU_RATE) * mult;
-    box.textContent = 'This job is estimated to cost up to $' + cost.toFixed(2) +
-      ' if run to completion' + (mult > 1 ? ' (includes ' + mult + 'x urgent QoS rate).' : '.');
+    box.textContent = 'Maximum estimated cost: $' + cost.toFixed(2) +
+      (mult > 1 ? ' (includes the ' + mult + 'x urgent rate)' : '') +
+      '. This is the cost if the session runs for the full time. ' +
+      'If you end the session early, you pay less.';
     return true;
   }
 

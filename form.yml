@@ -4,22 +4,23 @@ cluster: "tillicum"
 attributes:
   auto_accounts:
     label: Account
-    help: The Slurm account (group) this session is billed to.
+    help: The Slurm account (group) that pays for this session.
   auto_queues:
     label: Partition
   auto_qos:
-    label: QoS
+    label: QoS (Quality of Service)
   num_gpus:
     widget: "number_field"
-    label: "Number of GPUs"
+    label: "GPUs"
     required: true
     min: 0
     max: 8
     step: 1
     value: 0
     help: |
-      GPUs are billed for the session's whole run, even while idle. Most R work needs none: leave at 0
-      unless your code uses the GPU. On **gpu-h200-mig** this must be at least 1.
+      You pay for each GPU for the full session, also when you do not use it.
+      Most R work does not use a GPU. Keep this value at 0 if your code does not use a GPU.
+      On **gpu-h200-mig**, request 1 GPU or more.
   num_cpus:
     widget: "number_field"
     label: "CPUs"
@@ -29,34 +30,39 @@ attributes:
     step: 1
     value: 1
     help: |
-      Each CPU comes with 30 GB of memory by default. With GPUs, at most 8 CPUs per GPU on
-      **gpu-h200** and 2 per GPU on **gpu-h200-mig**.
+      Each CPU gives 30 GB of memory by default.
+      If you request GPUs, the maximum is 8 CPUs for each GPU on **gpu-h200**,
+      and 2 CPUs for each GPU on **gpu-h200-mig**.
   memory_gb:
     widget: "number_field"
     label: "Memory (GB)"
     min: 1
     step: 1
     help: |
-      Filled in automatically: 30 GB per CPU on **gpu-h200**, or 32 GB per GPU on
-      **gpu-h200-mig**. Type a value to override it; clear the field to go back to automatic.
-      At most 240 GB per GPU (gpu-h200) or 34 GB per GPU (gpu-h200-mig).
+      The form calculates this value: 30 GB for each CPU on **gpu-h200**,
+      or 32 GB for each GPU on **gpu-h200-mig**.
+      To use a different value, enter it. To use the calculated value again, clear the field.
+      The maximum is 240 GB for each GPU on **gpu-h200**, and 34 GB for each GPU on **gpu-h200-mig**.
   num_hours:
     widget: "number_field"
-    label: "Number of hours"
+    label: "Hours"
     value: 1
+    help: |
+      The maximum time for the session. The session stops when this time ends.
+      You pay only for the time that the session runs. End the session when your work is complete.
     min: 0
     display: true
   num_mins:
     widget: "number_field"
-    label: "Number of minutes"
+    label: "Minutes"
     value: 0
     min: 0
     max: 59
     display: true
   sif:
-    label: RStudio Server Container
+    label: RStudio Server container
     widget: select
-    help: Select 'Custom' if you have built your own RStudio Server Apptainer image.
+    help: To use your own RStudio Server Apptainer image, select **Custom**.
     options:
     - [
         "rocker/rstudio (R 4.5)",
@@ -66,27 +72,33 @@ attributes:
     - [ "Custom", "" ]
     value: "/gpfs/containers/rstudio/rocker-rstudio_4.5.sif"
   custom_sif:
-    label: Full path to your customized RStudio Server Apptainer image.
-    help: "e.g. /gpfs/projects/labname/containers/my_rstudio_server.sif"
+    label: Custom container path
+    help: |
+      Enter the full path to your RStudio Server Apptainer image.
+      Example: `/gpfs/projects/<group>/containers/my_rstudio.sif`
   r_libs_user:
-    label: "User R library path (R_LIBS_USER)"
+    label: "R package library (R_LIBS_USER)"
     data-filepicker: true
     data-target-file-type: dirs
     readonly: false
     help: |
-      Leave blank for `${HOME}/R/ood-rstudio/`. Home has a small quota, so for large package
-      libraries pick a folder under `/gpfs/projects/<group>/`. More information:
+      The folder where R installs your packages. If you keep this field empty, R uses
+      `${HOME}/R/ood-rstudio/`. Your home folder has a small quota.
+      For large package libraries, select a folder in `/gpfs/projects/<group>/`.
+      For more information, refer to
       https://rstudio.github.io/r-manuals/r-admin/Add-on-packages.html#managing-libraries
   enable_slurm_args:
-    label: Modify Slurm command-line options?
+    label: Add more Slurm options
     widget: "check_box"
     html_options:
       data:
         hide-extra-slurm-args-when-unchecked: true
   extra_slurm_args:
-    label: Slurm command-line options
+    label: Slurm options
     widget: "text_field"
-    help: Additional arguments for Slurm command, e.g. "sbatch --custom-options"
+    help: |
+      Enter more `sbatch` options. Put a space between each option.
+      Example: `--mail-type=END`
 
 form:
   - auto_accounts
